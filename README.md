@@ -165,8 +165,8 @@ Turn on "Debug log" in Settings and every transcription (plus app startup and MC
 ## Disk usage
 
 - `src-tauri/target` is about 4 GB (debug build plus copied resources) and can be rebuilt any time with `cargo clean`
-- `[profile.dev] debug = 1` in `Cargo.toml` keeps only line-level debug info, avoiding bloated debug symbols
-- `bundle.resources` currently lists `resources/bin/whisper_cpp/**`, `resources/bin/ffmpeg/*`, `resources/models/*.bin` and `resources/models/*.onnx` — required for the dmg build (static ffmpeg and ffprobe are ~48 MB each). In debug builds the backend prefers the in-repo `resources`, but Tauri still copies these resources into `target/debug`, which is the main source of disk usage
+- `[profile.dev] debug = 1` in `Cargo.toml` keeps only line-level debug info, avoiding bloated debug symbols; dependencies are built with `debug = false`
+- `bundle.resources` currently lists `resources/bin/whisper_cpp/**`, `resources/bin/ffmpeg/*`, `resources/models/*.bin` and `resources/models/*.onnx` — required for the dmg build (static ffmpeg and ffprobe are ~48 MB each). `npm run dev` passes `tauri.dev.conf.json` so Tauri skips copying them into `target/debug`; the development build reads the in-repo `resources` directly
 
 ## Known limitations
 

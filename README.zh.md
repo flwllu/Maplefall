@@ -172,8 +172,8 @@ MCP 提交示例与返回：
 ## 磁盘占用
 
 - `src-tauri/target` 约 4 GB（含调试构建与资源副本），可随时 `cargo clean` 后重建
-- `Cargo.toml` 里 `[profile.dev] debug = 1`，只保留行号级调试信息，避免调试符号膨胀
-- `bundle.resources` 包含 `resources/bin/whisper_cpp/**`、`resources/bin/ffmpeg/*`、`resources/models/*.bin`、`resources/models/*.onnx`，以及自行编译后才存在的 `resources/models/*.mlmodelc`：打包 dmg 需要它们。whisper-cli 以 `WHISPER_COREML_ALLOW_FALLBACK` 编译，没有编码器时自动回落到 Metal + CPU。调试构建下后端优先读仓库内的 `resources`，但 Tauri 仍会把这些资源复制到 `target/debug`，这是磁盘占用的主要来源
+- `Cargo.toml` 里 `[profile.dev] debug = 1`，只保留行号级调试信息，避免调试符号膨胀；依赖按 `debug = false` 编译
+- `bundle.resources` 包含 `resources/bin/whisper_cpp/**`、`resources/bin/ffmpeg/*`、`resources/models/*.bin`、`resources/models/*.onnx`，以及自行编译后才存在的 `resources/models/*.mlmodelc`：打包 dmg 需要它们。whisper-cli 以 `WHISPER_COREML_ALLOW_FALLBACK` 编译，没有编码器时自动回落到 Metal + CPU。`npm run dev` 会加上 `tauri.dev.conf.json`，Tauri 不再把这些资源复制到 `target/debug`；开发构建直接读仓库内的 `resources`
 
 ## 已知限制
 

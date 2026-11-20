@@ -25,6 +25,10 @@ path = "src/bin/mcp.rs"
 [profile.dev]
 debug = 1
 
+# 依赖不生成调试信息，target/debug 的体积能小一半以上；项目自身的代码仍可断点。
+[profile.dev.package."*"]
+debug = false
+
 [profile.release]
 opt-level = "s"
 lto = true
