@@ -6,25 +6,9 @@ set -u
 ROOT="${0:A:h}"
 cd "$ROOT" || exit 1
 
-FULL_RESOURCES='[
-  "resources/bin/whisper_cpp/*.dylib",
-  "resources/bin/whisper_cpp/whisper-cli",
-  "resources/models/*.bin",
-  "resources/models/*.onnx",
-  "resources/models/*.mlmodelc/**/*",
-  "resources/models/README.md",
-  "resources/bin/ffmpeg/*",
-  "resources/licenses/*"
-]'
-SLIM_RESOURCES='[
-  "resources/bin/whisper_cpp/*.dylib",
-  "resources/bin/whisper_cpp/whisper-cli",
-  "resources/models/*.bin",
-  "resources/models/*.onnx",
-  "resources/models/README.md",
-  "resources/bin/ffmpeg/*",
-  "resources/licenses/*"
-]'
+# 资源清单放在单独配置里，基础 tauri.conf.json 故意留空，调试构建才不会复制模型。
+FULL_CONF="$ROOT/src-tauri/tauri.full.conf.json"
+SLIM_CONF="$ROOT/src-tauri/tauri.slim.conf.json"
 
 MENU_ITEMS=(
   "完整包（带 CoreML 加速，约 1.7 GB）"
@@ -73,25 +57,25 @@ pick_choice() {
 
 do_build() {
   local label="$1"
-  local resources="$2"
-  local override="$ROOT/src-tauri/target/build-resources.$$.json"
+  local conf="$2"
 
   if [[ ! -x "$ROOT/node_modules/.bin/tauri" ]]; then
     print -u2 -- "错误：找不到本地 Tauri CLI，请先在项目目录安装依赖。"
     notice_dialog "找不到本地 Tauri CLI，打包已取消。"
     return 1
   fi
+  if [[ ! -f "$conf" ]]; then
+    print -u2 -- "错误：找不到打包配置 $conf"
+    notice_dialog "找不到打包配置，已取消。"
+    return 1
+  fi
 
   # 版本号只维护 version.json，打包前统一同步到 package、Cargo、Tauri 配置和关于页。
   node "$ROOT/scripts/sync-version.mjs" || return 1
 
-  mkdir -p "${override:h}"
-  printf '{"bundle":{"resources":%s}}\n' "$resources" > "$override"
-
   print -r -- "开始打包：$label"
-  npx tauri build --config "$override"
+  npx tauri build --config "$conf"
   local status=$?
-  rm -f "$override"
 
   if (( status != 0 )); then
     print -u2 -- "打包失败，退出码 $status"
@@ -109,7 +93,7 @@ while true; do
 
   case "$choice" in
     "完整包"*)
-      do_build "完整包（含 CoreML 加速）" "$FULL_RESOURCES"
+      do_build "完整包（含 CoreML 加速）" "$FULL_CONF"
       ;;
     "精简包"*)
       if [[ ! -f "$ROOT/src-tauri/resources/bin/whisper_cpp/.fallback-ready" ]]; then
@@ -117,7 +101,7 @@ while true; do
         notice_dialog "通用版 CLI 尚未编译安装，暂不能打精简包；请先用完整包。"
         continue
       fi
-      do_build "精简包（不含 CoreML 编码器，自动回落到 Metal + CPU）" "$SLIM_RESOURCES"
+      do_build "精简包（不含 CoreML 编码器，自动回落到 Metal + CPU）" "$SLIM_CONF"
       ;;
     "打开产物目录")
       open "$ROOT/src-tauri/target/release/bundle/dmg" 2>/dev/null || \

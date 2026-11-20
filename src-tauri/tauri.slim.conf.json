@@ -1,0 +1,13 @@
+{
+  "bundle": {
+    "resources": [
+      "resources/bin/whisper_cpp/*.dylib",
+      "resources/bin/whisper_cpp/whisper-cli",
+      "resources/models/*.bin",
+      "resources/models/*.onnx",
+      "resources/models/README.md",
+      "resources/bin/ffmpeg/*",
+      "resources/licenses/*"
+    ]
+  }
+}

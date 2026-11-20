@@ -69,16 +69,16 @@ npm run dev
 - 如果提示找不到 cargo：`export PATH="$HOME/.cargo/bin:$PATH"`
 - 改 `src-tauri/` 下的 Rust 代码会自动重编译重启；改 `src/` 下的前端文件窗口自动刷新
 - 停止：终端里 `Ctrl+C`
-- `npm run build` 是打包 dmg，日常调试不要用
+- `npm run build` 是打包精简版 dmg，`npm run build:full` 才带 CoreML 编码器；日常调试不要用
 
 ## 打包
 
-双击项目根目录的 `build.command`（或在终端运行 `./build.command`），会弹出 macOS 原生对话框选打包方案，不需要安装额外工具，也不会改动 `tauri.conf.json`：
+双击项目根目录的 `build.command`（或在终端运行 `./build.command`），会弹出 macOS 原生对话框选打包方案，不需要安装额外工具：
 
 - **精简包**（默认分发版本）：不带 CoreML 编码器，约 640 MB。whisper-cli 以 `WHISPER_COREML_ALLOW_FALLBACK` 编译，找不到编码器时自动回落到 Metal + CPU，转写照常工作，只是慢一些。
 - **完整包**：只在你自己编译了 CoreML 编码器时才有意义，约 1.7 GB。仓库不附带该编码器，生成方法见下文「CoreML 编码器（自行编译）」。
 
-脚本通过 `tauri build --config` 临时覆盖资源清单，结束后删除临时配置；产物仍在 `src-tauri/target/release/bundle/dmg/`。
+资源清单放在 `src-tauri/tauri.slim.conf.json` 与 `tauri.full.conf.json`，基础的 `tauri.conf.json` 故意为空：这样调试、IDE 和直接 `cargo build` 都不会把模型复制进 `target/debug`，开发构建直接读仓库里的 `resources`。产物仍在 `src-tauri/target/release/bundle/dmg/`。
 
 ## 目录结构
 
@@ -173,7 +173,7 @@ MCP 提交示例与返回：
 
 - `src-tauri/target` 约 4 GB（含调试构建与资源副本），可随时 `cargo clean` 后重建
 - `Cargo.toml` 里 `[profile.dev] debug = 1`，只保留行号级调试信息，避免调试符号膨胀；依赖按 `debug = false` 编译
-- `bundle.resources` 包含 `resources/bin/whisper_cpp/**`、`resources/bin/ffmpeg/*`、`resources/models/*.bin`、`resources/models/*.onnx`，以及自行编译后才存在的 `resources/models/*.mlmodelc`：打包 dmg 需要它们。whisper-cli 以 `WHISPER_COREML_ALLOW_FALLBACK` 编译，没有编码器时自动回落到 Metal + CPU。`npm run dev` 会加上 `tauri.dev.conf.json`，Tauri 不再把这些资源复制到 `target/debug`；开发构建直接读仓库内的 `resources`
+- 资源清单放在 `tauri.slim.conf.json` / `tauri.full.conf.json`，基础配置的 `bundle.resources` 为空，Tauri 不会把模型复制进 `target/debug`；开发构建直接读仓库内的 `resources`
 
 ## 已知限制
 

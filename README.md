@@ -69,16 +69,16 @@ This is equivalent to `tauri dev`: it builds a debug binary and opens the native
 - If cargo is not found: `export PATH="$HOME/.cargo/bin:$PATH"`
 - Editing Rust code under `src-tauri/` triggers a rebuild and restart; editing frontend files under `src/` hot-reloads the window
 - To stop: `Ctrl+C` in the terminal
-- `npm run build` produces a dmg — not for day-to-day development
+- `npm run build` produces the slim dmg; `npm run build:full` includes the CoreML encoder — not for day-to-day development
 
 ## Packaging
 
-Double-click `build.command` in the project root (or run `./build.command` in a terminal). A native macOS dialog lets you pick the package variant; no extra tools are installed and `tauri.conf.json` is never modified:
+Double-click `build.command` in the project root (or run `./build.command` in a terminal). A native macOS dialog lets you pick the package variant; no extra tools are installed:
 
 - **Slim** (default distribution): leaves out the encoder (~640 MB). whisper-cli is compiled with `WHISPER_COREML_ALLOW_FALLBACK`, so when the encoder is missing it falls back to Metal + CPU and transcription still works, just slower.
 - **Full**: only meaningful once you have built the CoreML encoder yourself (~1.7 GB). The repo does not ship it — see "CoreML encoder (build it yourself)" below.
 
-The script passes a temporary resource list via `tauri build --config` and removes it afterwards. The dmg still lands in `src-tauri/target/release/bundle/dmg/`.
+Resource lists live in `src-tauri/tauri.slim.conf.json` and `tauri.full.conf.json`; the base `tauri.conf.json` is intentionally empty so dev runs, IDEs and plain `cargo build` never copy models into `target/debug` — development builds read the in-repo `resources` directly. The dmg still lands in `src-tauri/target/release/bundle/dmg/`.
 
 ## Layout
 
@@ -166,7 +166,7 @@ Turn on "Debug log" in Settings and every transcription (plus app startup and MC
 
 - `src-tauri/target` is about 4 GB (debug build plus copied resources) and can be rebuilt any time with `cargo clean`
 - `[profile.dev] debug = 1` in `Cargo.toml` keeps only line-level debug info, avoiding bloated debug symbols; dependencies are built with `debug = false`
-- `bundle.resources` currently lists `resources/bin/whisper_cpp/**`, `resources/bin/ffmpeg/*`, `resources/models/*.bin` and `resources/models/*.onnx` — required for the dmg build (static ffmpeg and ffprobe are ~48 MB each). `npm run dev` passes `tauri.dev.conf.json` so Tauri skips copying them into `target/debug`; the development build reads the in-repo `resources` directly
+- Resource lists live in `tauri.slim.conf.json` / `tauri.full.conf.json`; the base config keeps `bundle.resources` empty so Tauri never copies them into `target/debug`, and development builds read the in-repo `resources` directly
 
 ## Known limitations
 

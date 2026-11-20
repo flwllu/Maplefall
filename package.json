@@ -6,10 +6,12 @@
   "type": "module",
   "scripts": {
     "tauri": "tauri",
-    "dev": "tauri dev --config src-tauri/tauri.dev.conf.json",
+    "dev": "tauri dev",
     "version:sync": "node scripts/sync-version.mjs",
     "prebuild": "node scripts/sync-version.mjs",
-    "build": "tauri build"
+    "build": "tauri build --config src-tauri/tauri.slim.conf.json",
+    "prebuild:full": "node scripts/sync-version.mjs",
+    "build:full": "tauri build --config src-tauri/tauri.full.conf.json"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"
