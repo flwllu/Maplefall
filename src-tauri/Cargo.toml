@@ -1,6 +1,6 @@
 [package]
 name = "whisper-studio"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local audio/video utility: conversion, transcription, song renaming, vocal separation (not a video editor)"
 edition = "2021"
 default-run = "whisper-studio"

@@ -82,6 +82,9 @@ do_build() {
     return 1
   fi
 
+  # 版本号只维护 version.json，打包前统一同步到 package、Cargo、Tauri 配置和关于页。
+  node "$ROOT/scripts/sync-version.mjs" || return 1
+
   mkdir -p "${override:h}"
   printf '{"bundle":{"resources":%s}}\n' "$resources" > "$override"
 

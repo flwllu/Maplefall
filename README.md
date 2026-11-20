@@ -12,8 +12,8 @@ It also ships an MCP server, so agents and scripts can drive transcription and s
 
 Get the latest build from [Releases](https://github.com/flwllu/Maplefall/releases/latest).
 
-- `Maplefall_0.1.0_aarch64.dmg` — Apple Silicon (M-series). This build does not run on Intel Macs.
-- Check the download with `shasum -a 256 Maplefall_0.1.0_aarch64.dmg` and compare against `b0c93de55355b493c152b484b415731f29534f37ec0a3be867f4f6c2b7bec121`.
+- `Maplefall_0.2.0_aarch64.dmg` — Apple Silicon (M-series). This build does not run on Intel Macs.
+- Check the download with `shasum -a 256 Maplefall_0.2.0_aarch64.dmg` and compare against `186da995c35ac0bfefb1c6199b53cebcd0a6425048118718816ea402a1098f1c`.
 
 Release builds are **ad-hoc signed, not notarized by Apple**, so macOS blocks the first launch. Open it once with either:
 

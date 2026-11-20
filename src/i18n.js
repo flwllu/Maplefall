@@ -81,7 +81,7 @@
     return text;
   }
 
-  /** data-i18n-vars='{"version":"0.1.0"}' 解析成对象，格式不对就当没有变量 */
+  /** data-i18n-vars='{"version":"x.y.z"}' 解析成对象，格式不对就当没有变量（版本号由 scripts/sync-version.mjs 写入） */
   function readVars(node) {
     const raw = node.dataset.i18nVars;
     if (!raw) return undefined;

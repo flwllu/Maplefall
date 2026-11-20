@@ -705,7 +705,7 @@ fn main() {
                     "result": {
                         "protocolVersion": version,
                         "capabilities": { "tools": {} },
-                        "serverInfo": { "name": "whisper-studio", "version": "0.1.0" }
+                        "serverInfo": { "name": "whisper-studio", "version": env!("CARGO_PKG_VERSION") }
                     }
                 })
             }

@@ -1,6 +1,6 @@
 {
   "productName": "Maplefall",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "identifier": "com.whisperstudio.desktop",
   "build": {
     "frontendDist": "../src"
@@ -19,7 +19,9 @@
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
         "windowEffects": {
-          "effects": ["underWindowBackground"],
+          "effects": [
+            "underWindowBackground"
+          ],
           "state": "active"
         }
       }
@@ -30,12 +32,17 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["dmg", "app"],
+    "targets": [
+      "dmg",
+      "app"
+    ],
     "macOS": {
       "minimumSystemVersion": "13.4",
       "signingIdentity": "-"
     },
-    "icon": ["icons/icon.icns"],
+    "icon": [
+      "icons/icon.icns"
+    ],
     "resources": [
       "resources/bin/whisper_cpp/*.dylib",
       "resources/bin/whisper_cpp/whisper-cli",
