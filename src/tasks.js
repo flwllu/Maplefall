@@ -28,7 +28,6 @@ function previewOf(task) {
   let text = "";
   if (typeof result.text === "string") text = result.text.slice(0, 80);
   else if (result.renamed !== undefined) text = t("tasks.preview_batch", { n: result.renamed });
-  else if (result.lines !== undefined) text = t("tasks.preview_align", { n: result.lines });
   else if (result.name) text = result.name;
   else if (result.path) text = result.path;
   return text ? `<div class="task-preview">${esc(text)}</div>` : "";

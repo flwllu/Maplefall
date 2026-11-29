@@ -51,7 +51,6 @@ const KIND_KEYS = {
   cover: "task.kind_cover",
   rename: "task.kind_rename",
   batch_rename: "task.kind_batch_rename",
-  align: "task.kind_align",
 };
 
 function kindLabel(kind) {
@@ -67,7 +66,6 @@ function displayText() {
       ? t("task.running_progress", { percent: task.progress ?? 0 })
       : t("task.no_content");
   }
-  if (task.kind === "align" && typeof task.result.lrc === "string") return task.result.lrc;
   if (task.kind && task.kind !== "transcribe") return describeResult(task.result);
   if (showTime && task.result.srt) {
     const lrc = srtToLrc(task.result.srt);
@@ -112,11 +110,10 @@ function render() {
   $("toggleTime").hidden = !isTranscribe;
   $("toggleTime").textContent = showTime ? t("task.show_plain") : t("task.show_time");
   const hasText = typeof task.result?.text === "string";
-  const lrc = typeof task.result?.lrc === "string" ? task.result.lrc : srtToLrc(task.result?.srt || "");
   $("copyText").disabled = !task.result;
   $("saveTxt").disabled = !hasText;
   $("saveSrt").disabled = !hasText;
-  $("saveLrc").disabled = !lrc;
+  $("saveLrc").disabled = !hasText || !task.result.srt;
 }
 
 function esc(s) {
@@ -156,11 +153,7 @@ async function saveAs(ext, content) {
 
 $("saveTxt").addEventListener("click", () => task?.result && saveAs("txt", task.result.text));
 $("saveSrt").addEventListener("click", () => task?.result && saveAs("srt", task.result.srt));
-$("saveLrc").addEventListener("click", () => {
-  if (!task?.result) return;
-  const lrc = task.result.lrc || srtToLrc(task.result.srt);
-  if (lrc) saveAs("lrc", lrc);
-});
+$("saveLrc").addEventListener("click", () => task?.result && saveAs("lrc", srtToLrc(task.result.srt)));
 
 listen("task_update", (event) => {
   if (event.payload?.id === id) {
