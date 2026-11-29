@@ -21,26 +21,68 @@ function fmtTime(ms) {
   return new Date(Number(ms)).toLocaleString(window.I18N ? I18N.locale() : "zh-CN", { hour12: false });
 }
 
-// SRT 时间轴转 LRC 行（每行前面带 [mm:ss.xx] 时间），与主界面一致。
+// SRT 时间轴转 LRC，与主界面一致：长段按标点拆行，时间按字符数比例分配。
+function lrcTime(text) {
+  const [hh, mm, rest] = text.trim().split(":");
+  const ss = rest.replace(",", ".");
+  return ((Number(hh) * 60 + Number(mm)) * 60 + Number(ss)) * 1000;
+}
+
+function lrcStamp(ms) {
+  const total = Math.max(0, Math.round(ms / 10));
+  const centis = total % 100;
+  const secs = Math.floor(total / 100) % 60;
+  const mins = Math.floor(total / 6000);
+  return `[${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(centis).padStart(2, "0")}]`;
+}
+
+function splitCue(content, from, to) {
+  if (content.length < 24) return [{ from, text: content }];
+  const raw = content.split(/([,.;!?，。；！？])/);
+  const pieces = [];
+  for (let i = 0; i < raw.length; i += 2) {
+    const text = `${raw[i] || ""}${raw[i + 1] || ""}`.trim();
+    if (text) pieces.push(text);
+  }
+  const merged = [];
+  for (const piece of pieces) {
+    const last = merged[merged.length - 1];
+    if (last && (last.length < 18 || piece.length < 4)) {
+      merged[merged.length - 1] = `${last} ${piece}`.trim();
+    } else {
+      merged.push(piece);
+    }
+  }
+  if (merged.length <= 1) return [{ from, text: content }];
+  const span = Math.max(300, to - from);
+  const totalChars = merged.reduce((n, s) => n + s.length, 0) || 1;
+  let cursor = from;
+  return merged.map((text) => {
+    const item = { from: cursor, text };
+    cursor += Math.round((text.length / totalChars) * span);
+    return item;
+  });
+}
+
 function srtToLrc(srt) {
   return (srt || "")
     .trim()
     .split(/\n\n+/)
-    .map((block) => {
+    .flatMap((block) => {
       const lines = block.split("\n");
       const time = lines.find((line) => line.includes("-->"));
-      if (!time) return "";
-      const start = time.split("-->")[0].trim();
-      const [hh, mm, rest] = start.split(":");
-      const ss = rest.replace(",", ".");
-      const stamp = hh === "00" ? `${mm}:${ss}` : `${hh}:${mm}:${ss}`;
+      if (!time) return [];
+      const [start, end] = time.split("-->");
       const content = lines
         .filter((line) => !line.includes("-->") && !/^\d+$/.test(line.trim()))
         .join(" ")
         .trim();
-      return content ? `[${stamp}]${content}` : "";
+      if (!content) return [];
+      const from = lrcTime(start);
+      const to = lrcTime(end);
+      return splitCue(content, from, Number.isFinite(to) ? to : from + 2000);
     })
-    .filter(Boolean)
+    .map((line) => `${lrcStamp(line.from)}${line.text}`)
     .join("\n");
 }
 

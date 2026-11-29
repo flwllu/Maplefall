@@ -35,7 +35,8 @@ FFmpeg, whisper-cli and the MDX model are bundled — there is nothing else to i
 
 - Drop in or pick any audio/video file and transcribe it: no extension whitelist any more — ffprobe decides whether the file has an audio track (so `.MOV` or `.MKV` are fine), and a missing track is reported clearly
 - **Separate vocals first**: run MDX-Net over a song, then feed only the vocal stem to whisper. Lyric accuracy improves dramatically (raw mixes often come back as nothing but punctuation; the separated stem yields full lyrics)
-- Export results as TXT / SRT / LRC
+- **Music mode**: VAD is off by default and is turned off automatically whenever vocal separation runs — silero VAD mistakes sustained singing for silence and can drop whole sections, choruses included. Audio is grouped in roughly 20-second chunks for better coverage
+- Export results as TXT / SRT / LRC; long cues are split at punctuation into separate LRC lines with time allocated by character count
 - A dedicated "Advanced" panel: initial prompt, beam size, temperature fallback, and more — changes are saved automatically
 - Live progress for both separation and transcription
 

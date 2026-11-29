@@ -257,6 +257,13 @@ pub fn transcribe(input: &Path, opts: &TranscribeOpts) -> Result<Value, String> 
         )?;
     }
 
+    // 人声分离后剩下的就是连续歌声，silero VAD 会把它整段当噪声跳过，
+    // 表现为副歌凭空消失。音乐场景只要开了分离就强制关 VAD。
+    let use_vad = opts.vad && !opts.separate;
+    if opts.vad && opts.separate {
+        emit_log("音乐模式：已分离人声，自动关闭 VAD（否则连续歌声会被整段跳过）");
+    }
+
     let threads = (std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(8)
@@ -273,7 +280,7 @@ pub fn transcribe(input: &Path, opts: &TranscribeOpts) -> Result<Value, String> 
     let engine_opts = crate::engine::Options {
         cli: cli.clone(),
         model: model.clone(),
-        vad_model: if opts.vad {
+        vad_model: if use_vad {
             let path = root.join("models").join("ggml-silero-v5.1.2.bin");
             path.exists().then_some(path)
         } else {
@@ -282,7 +289,7 @@ pub fn transcribe(input: &Path, opts: &TranscribeOpts) -> Result<Value, String> 
         language: opts.language.clone(),
         threads: threads as i32,
         suppress_ns: opts.suppress_ns,
-        vad: opts.vad,
+        vad: use_vad,
         coreml: opts.coreml,
         // 与桌面端一致：-mc 0 与初始提示互斥，有提示时不用它。
         no_context: opts.no_context && prompt.is_none(),
@@ -295,7 +302,8 @@ pub fn transcribe(input: &Path, opts: &TranscribeOpts) -> Result<Value, String> 
         logprob_thold: opts.logprob_thold,
         word_thold: opts.word_thold,
         max_len: opts.max_len,
-        chunk_ms: 30_000,
+        // 按约 20 秒分组：切得太长容易漏句，太短会把词语切断。
+        chunk_ms: 20_000,
     };
     emit_log(&format!(
         "阶段：转写（模型 {}，语言 {}）",
@@ -312,7 +320,7 @@ pub fn transcribe(input: &Path, opts: &TranscribeOpts) -> Result<Value, String> 
     )?;
     emit_log(&format!("转写完成，共 {} 字", output.text.trim().chars().count()));
     if output.text.trim().is_empty() {
-        return Err(if opts.vad {
+        return Err(if use_vad {
             "没有检测到语音（纯音乐或静音片段已被跳过）".into()
         } else {
             "没有识别到任何内容".into()

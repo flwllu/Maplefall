@@ -597,25 +597,68 @@ listen("progress", (event) => {
   else if (stage === "transcribe") setStatus(tr("status.transcribing"), "busy");
 });
 
+function lrcTime(text) {
+  const [hh, mm, rest] = text.trim().split(":");
+  const ss = rest.replace(",", ".");
+  return ((Number(hh) * 60 + Number(mm)) * 60 + Number(ss)) * 1000;
+}
+
+function lrcStamp(ms) {
+  const total = Math.max(0, Math.round(ms / 10));
+  const centis = total % 100;
+  const secs = Math.floor(total / 100) % 60;
+  const mins = Math.floor(total / 6000);
+  return `[${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${String(centis).padStart(2, "0")}]`;
+}
+
+// 长段按标点拆行，时间按字符数比例分配，避免十几秒只有一行。
+function splitCue(content, from, to) {
+  if (content.length < 24) return [{ from, text: content }];
+  const raw = content.split(/([,.;!?，。；！？])/);
+  const pieces = [];
+  for (let i = 0; i < raw.length; i += 2) {
+    const text = `${raw[i] || ""}${raw[i + 1] || ""}`.trim();
+    if (text) pieces.push(text);
+  }
+  const merged = [];
+  for (const piece of pieces) {
+    const last = merged[merged.length - 1];
+    if (last && (last.length < 18 || piece.length < 4)) {
+      merged[merged.length - 1] = `${last} ${piece}`.trim();
+    } else {
+      merged.push(piece);
+    }
+  }
+  if (merged.length <= 1) return [{ from, text: content }];
+  const span = Math.max(300, to - from);
+  const totalChars = merged.reduce((n, s) => n + s.length, 0) || 1;
+  let cursor = from;
+  return merged.map((text) => {
+    const item = { from: cursor, text };
+    cursor += Math.round((text.length / totalChars) * span);
+    return item;
+  });
+}
+
 function srtToLrc(srt) {
-  return srt
+  return (srt || "")
     .trim()
     .split(/\n\n+/)
-    .map((block) => {
+    .flatMap((block) => {
       const lines = block.split("\n");
       const time = lines.find((line) => line.includes("-->"));
-      if (!time) return "";
-      const start = time.split("-->")[0].trim();
-      const [hh, mm, rest] = start.split(":");
-      const ss = rest.replace(",", ".");
-      const stamp = hh === "00" ? `${mm}:${ss}` : `${hh}:${mm}:${ss}`;
+      if (!time) return [];
+      const [start, end] = time.split("-->");
       const content = lines
         .filter((line) => !line.includes("-->") && !/^\d+$/.test(line.trim()))
         .join(" ")
         .trim();
-      return content ? `[${stamp}]${content}` : "";
+      if (!content) return [];
+      const from = lrcTime(start);
+      const to = lrcTime(end);
+      return splitCue(content, from, Number.isFinite(to) ? to : from + 2000);
     })
-    .filter(Boolean)
+    .map((line) => `${lrcStamp(line.from)}${line.text}`)
     .join("\n");
 }
 
@@ -718,7 +761,8 @@ function cueTime(text) {
   return null;
 }
 
-function lrcStamp(seconds) {
+// 编辑器的歌词导入用秒数，名字与上面的毫秒版区分开，避免互相覆盖。
+function cueStamp(seconds) {
   const mm = Math.floor(seconds / 60).toString().padStart(2, "0");
   const ss = Math.floor(seconds % 60).toString().padStart(2, "0");
   const cs = Math.round((seconds % 1) * 100).toString().padStart(2, "0");
@@ -735,7 +779,7 @@ function normalizeLyrics(text, ext) {
     if (!line || /^(WEBVTT|NOTE|Kind:|Language:)/i.test(line) || /^\d+$/.test(line)) continue;
     if (line.includes("-->")) {
       const start = cueTime(line.split("-->")[0]);
-      if (start !== null) stamp = lrcStamp(start);
+      if (start !== null) stamp = cueStamp(start);
       continue;
     }
     out.push(stamp + line.replace(/<\/?[^>]+>/g, ""));

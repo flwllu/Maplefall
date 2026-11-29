@@ -39,6 +39,7 @@
     "nocontext": "No arrastrar contexto",
     "separate": "Separar voces primero",
     "vad": "Omitir silencios",
+    "vad_tip": "El canto continuo puede confundirse con silencio y descartarse; mantenlo desactivado para canciones. Se desactiva solo al separar la voz.",
     "run": "Iniciar transcripción",
     "result": "Resultado",
     "waiting": "Esperando transcripción…",

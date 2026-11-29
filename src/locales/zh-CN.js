@@ -47,6 +47,7 @@ window.LOCALE_BUILTIN["zh-CN"] = {
     nocontext: "不沿用上文",
     separate: "先分离人声",
     vad: "跳过无语音片段",
+    vad_tip: "音乐里连续的人声可能被当成无语音而整段跳过，转写歌曲时建议关闭；已开启人声分离时会自动关闭。",
     run: "开始转写",
     result: "识别结果",
     waiting: "等待转写…",

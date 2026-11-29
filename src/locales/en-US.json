@@ -39,6 +39,7 @@
     "nocontext": "No context carry-over",
     "separate": "Separate vocals first",
     "vad": "Skip silent parts",
+    "vad_tip": "Sustained singing can be mistaken for silence and dropped entirely; keep this off for songs. It is disabled automatically when vocal separation is on.",
     "run": "Start transcription",
     "result": "Transcript",
     "waiting": "Waiting for transcription…",
