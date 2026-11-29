@@ -661,7 +661,14 @@ fn run_transcribe_inner(
         .map(str::trim)
         .filter(|p| !p.is_empty())
         .map(str::to_string);
-    let vad_model = if args.vad {
+    // 分离后的人声轨能看出前奏有多长，用来把首句起点对齐到真正开唱的位置。
+    let start_ms = if args.separate {
+        engine::vocal_onset_ms(&audio_path)
+    } else {
+        0
+    };
+    let use_vad = args.vad && !args.separate;
+    let vad_model = if use_vad {
         let path = root.join("models").join("ggml-silero-v5.1.2.bin");
         path.exists().then_some(path)
     } else {
@@ -674,7 +681,7 @@ fn run_transcribe_inner(
         language: args.lang.clone(),
         threads: threads as i32,
         suppress_ns: args.suppress_ns,
-        vad: args.vad,
+        vad: use_vad,
         coreml: args.coreml,
         // -mc 0 blocks the initial prompt entirely, so it only applies without a prompt.
         no_context: args.no_context && prompt.is_none(),
@@ -688,6 +695,7 @@ fn run_transcribe_inner(
         word_thold: adv.word_thold,
         max_len: adv.max_len,
         chunk_ms: 30_000,
+        start_ms,
     };
 
     // 分离占前 70%，转写占后 30%；不分离时转写独占 0-100%。

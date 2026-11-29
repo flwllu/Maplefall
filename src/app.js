@@ -38,10 +38,21 @@ document.querySelectorAll(".nav-item").forEach((btn) => {
   btn.addEventListener("click", () => showPage(btn.dataset.page));
 });
 
+let statusTimer = null;
 function setStatus(text, kind = "") {
   const node = $("status");
   node.textContent = text;
   node.className = `status ${kind}`;
+  clearTimeout(statusTimer);
+  statusTimer = null;
+  // 提交提示比较长，3 秒后回落成「就绪」，不长期占着顶栏。
+  if (text === tr("status.submitted")) {
+    statusTimer = setTimeout(() => {
+      node.textContent = tr("app.ready");
+      node.className = "status";
+      statusTimer = null;
+    }, 3000);
+  }
 }
 
 /* 所有会改动文件的操作都提交到后台任务队列，界面只负责提交与清空。 */

@@ -264,6 +264,20 @@ pub fn transcribe(input: &Path, opts: &TranscribeOpts) -> Result<Value, String> 
         emit_log("音乐模式：已分离人声，自动关闭 VAD（否则连续歌声会被整段跳过）");
     }
 
+    // 分离后的人声轨能看出前奏有多长，用来把首句起点对齐到真正开唱的位置。
+    let start_ms = if opts.separate {
+        let onset = crate::engine::vocal_onset_ms(&audio_path);
+        if onset >= 500 {
+            emit_log(&format!(
+                "检测到前奏 {:.2} 秒，首句从人声起点对齐",
+                onset as f64 / 1000.0
+            ));
+        }
+        onset
+    } else {
+        0
+    };
+
     let threads = (std::thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(8)
@@ -304,6 +318,7 @@ pub fn transcribe(input: &Path, opts: &TranscribeOpts) -> Result<Value, String> 
         max_len: opts.max_len,
         // 按约 20 秒分组：切得太长容易漏句，太短会把词语切断。
         chunk_ms: 20_000,
+        start_ms,
     };
     emit_log(&format!(
         "阶段：转写（模型 {}，语言 {}）",

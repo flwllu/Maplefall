@@ -29,6 +29,8 @@ pub struct Options {
     pub max_len: Option<u32>,
     /// 单块时长（毫秒），0 表示不切片
     pub chunk_ms: u64,
+    /// 单次识别时用于校正首句起点的人声位置（毫秒），0 表示不校正
+    pub start_ms: u64,
 }
 
 pub struct Output {
@@ -274,6 +276,123 @@ fn tail_prompt(text: &str) -> String {
     chars[chars.len() - take..].iter().collect()
 }
 
+/// 估计人声起点（毫秒），只在分离后的人声 wav 上使用。
+///
+/// 前奏是伴奏残留，能量明显低于整首的中位数；先找一段 ≥0.4 秒的真静音，
+/// 再取其后第一个能量抬升的位置作为起点。解析不了或没有可信起点时返回 0。
+pub fn vocal_onset_ms(path: &Path) -> u64 {
+    let Ok(bytes) = fs::read(path) else {
+        return 0;
+    };
+    if bytes.len() < 44 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+        return 0;
+    }
+    let mut pos = 12;
+    let (mut channels, mut bits, mut rate) = (0u16, 0u16, 0u32);
+    let mut data: &[u8] = &[];
+    while pos + 8 <= bytes.len() {
+        let id = &bytes[pos..pos + 4];
+        let size = u32::from_le_bytes([
+            bytes[pos + 4],
+            bytes[pos + 5],
+            bytes[pos + 6],
+            bytes[pos + 7],
+        ]) as usize;
+        let end = (pos + 8 + size).min(bytes.len());
+        let body = &bytes[pos + 8..end];
+        if id == b"fmt " && body.len() >= 16 {
+            channels = u16::from_le_bytes([body[2], body[3]]);
+            rate = u32::from_le_bytes([body[4], body[5], body[6], body[7]]);
+            bits = u16::from_le_bytes([body[14], body[15]]);
+        } else if id == b"data" {
+            data = body;
+        }
+        pos += 8 + size + (size & 1);
+    }
+    if channels != 1 || bits != 16 || rate == 0 || data.len() < 4 {
+        return 0;
+    }
+
+    let hop = (rate / 10).max(1) as usize;
+    let win = ((rate * 3 / 10) as usize).max(hop);
+    let samples: Vec<i16> = data
+        .chunks_exact(2)
+        .map(|pair| i16::from_le_bytes([pair[0], pair[1]]))
+        .collect();
+    if samples.len() < win * 2 {
+        return 0;
+    }
+    let mut frames: Vec<f64> = Vec::new();
+    let mut index = 0;
+    while index + win <= samples.len() {
+        let mut sum = 0f64;
+        for value in &samples[index..index + win] {
+            let v = *value as f64;
+            sum += v * v;
+        }
+        frames.push((sum / win as f64).sqrt());
+        index += hop;
+    }
+    if frames.is_empty() {
+        return 0;
+    }
+    let mut sorted = frames.clone();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let median = sorted[sorted.len() / 2];
+    if median <= 0.0 {
+        return 0;
+    }
+
+    let quiet = median * 0.3;
+    let loud = median * 0.6;
+    let soft = median * 0.5;
+    let mut i = 0;
+    while i + 1 < frames.len() {
+        // 连续两块（约 0.4 秒）几乎没能量，才认为是一段真静音。
+        if frames[i] < quiet && frames[i + 1] < quiet {
+            let mut j = i + 2;
+            while j < frames.len() && frames[j] <= loud {
+                j += 1;
+            }
+            if j + 1 < frames.len() && frames[j + 1] > soft {
+                let onset = (j * hop) as f64 / rate as f64;
+                let total = samples.len() as f64 / rate as f64;
+                if onset >= 1.0 && onset <= total * 0.4 {
+                    return (onset * 1000.0) as u64;
+                }
+            }
+            i = j;
+        } else {
+            i += 1;
+        }
+    }
+    0
+}
+
+/// 把首句的起点对齐到检测到的人声位置。
+/// 前奏是纯伴奏时 whisper 会把首句起点拉到 0，这里只改时间，不动识别文本。
+fn align_first_cue(srt: &str, onset_ms: u64) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for (index, block) in srt.trim().split("\n\n").enumerate() {
+        let mut lines: Vec<String> = block.lines().map(str::to_string).collect();
+        if index == 0 && lines.len() >= 2 {
+            if let Some((from, to)) = lines[1].split_once("-->") {
+                if let (Some(from), Some(to)) = (parse_time(from.trim()), parse_time(to.trim())) {
+                    if from < onset_ms && onset_ms < to {
+                        lines[1] = format!(
+                            "{} --> {}",
+                            format_timestamp(onset_ms),
+                            format_timestamp(to)
+                        );
+                    }
+                }
+            }
+        }
+        out.push(lines.join("\n"));
+    }
+    out.join("\n\n")
+}
+
 pub fn run(
     audio: &Path,
     out_dir: &Path,
@@ -317,6 +436,12 @@ pub fn run(
     if chunks <= 1 {
         let prefix = out_dir.join(format!("transcript-{stamp}"));
         let (text, srt) = pass.run_chunk(audio, &prefix, 0, 0, initial, 0, 100)?;
+        let onset = if opts.start_ms > 0 && (opts.start_ms as f64) < duration * 1000.0 {
+            opts.start_ms
+        } else {
+            0
+        };
+        let srt = if onset > 0 { align_first_cue(&srt, onset) } else { srt };
         return Ok(Output { text, srt });
     }
 
