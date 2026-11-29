@@ -287,7 +287,14 @@ pub fn run(
         return Err("已停止".into());
     }
     let duration = crate::mdx::audio_duration_secs(audio)?;
-    let chunk_ms = if opts.chunk_ms == 0 { 0 } else { opts.chunk_ms };
+    // 4 分钟以内一次跑完。固定切片会在接缝处重复：whisper 的末段经常越过窗口，
+    // 下一块又会把同一段再识别一遍，副歌因此出现重复行和重叠时间轴。
+    // 短音频没有长上下文漂移问题，单次识别更连贯；长音频仍按窗口切片。
+    let chunk_ms = if opts.chunk_ms == 0 || duration <= 240.0 {
+        0
+    } else {
+        opts.chunk_ms
+    };
     let chunks = if chunk_ms > 0 {
         ((duration * 1000.0 / chunk_ms as f64).ceil() as u64).max(1)
     } else {
