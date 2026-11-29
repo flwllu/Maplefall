@@ -581,6 +581,12 @@ async function chooseAudio() {
   if (picked) await pickAudio(picked);
 }
 
+// 拖文件进窗口时盖一层提示，松手后由 drag-drop 收起。
+function setDropOverlay(visible) {
+  const node = $("dropOverlay");
+  if (node) node.hidden = !visible;
+}
+
 el.drop.addEventListener("click", chooseAudio);
 el.drop.addEventListener("dragover", (event) => {
   event.preventDefault();
@@ -593,7 +599,17 @@ el.drop.addEventListener("drop", async (event) => {
   const file = event.dataTransfer.files[0];
   if (file && file.path) await pickAudio(file.path);
 });
+listen("tauri://drag-enter", (event) => {
+  const paths = event.payload?.paths ?? [];
+  if (paths.length) setDropOverlay(true);
+});
+listen("tauri://drag-over", (event) => {
+  const paths = event.payload?.paths ?? [];
+  if (paths.length) setDropOverlay(true);
+});
+listen("tauri://drag-leave", () => setDropOverlay(false));
 listen("tauri://drag-drop", async (event) => {
+  setDropOverlay(false);
   const paths = event.payload?.paths ?? [];
   if (paths.length) await pickAudio(paths[0]);
 });

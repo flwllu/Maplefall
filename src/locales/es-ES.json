@@ -30,6 +30,7 @@
   "transcribe": {
     "drop_title": "Suelta audio aquí o haz clic para elegir",
     "drop_sub": "Arrastra o elige cualquier archivo de audio o vídeo: el formato se detecta solo",
+    "drop_overlay": "Suelta el archivo aquí para añadirlo",
     "model": "Modelo",
     "models_folder": "Carpeta de modelos",
     "models_folder_tip": "Abre la carpeta de modelos; los modelos ggml que agregues aparecen en la lista superior",

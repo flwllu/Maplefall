@@ -30,6 +30,7 @@
   "transcribe": {
     "drop_title": "音声をドロップ、またはクリックして選択",
     "drop_sub": "音声・動画ファイルをドロップまたは選択（形式は自動判定）",
+    "drop_overlay": "ここにファイルをドロップして追加",
     "model": "モデル",
     "models_folder": "モデルフォルダ",
     "models_folder_tip": "モデルフォルダを開きます。ggml 形式のモデルを入れると上の一覧に表示されます",

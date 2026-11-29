@@ -1238,3 +1238,40 @@ html[data-theme="dark"] body {
 
 .modal-btn:hover { filter: brightness(1.08); }
 .modal-btn:active { transform: scale(0.98); }
+
+/* 拖文件进窗口时盖住整窗的提示层 */
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 10, 16, 0.55);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+.drop-overlay[hidden] {
+  display: none;
+}
+
+.drop-overlay-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 38px;
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 17px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+
+.drop-overlay-card svg {
+  width: 26px;
+  height: 26px;
+  color: var(--accent);
+}

@@ -30,6 +30,7 @@
   "transcribe": {
     "drop_title": "Drop audio here, or click to choose",
     "drop_sub": "Drop or pick any audio or video file — the format is detected automatically",
+    "drop_overlay": "Drop the file here to add it",
     "model": "Model",
     "models_folder": "Models folder",
     "models_folder_tip": "Open the models folder; any ggml model you drop in shows up in the list above",

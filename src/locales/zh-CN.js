@@ -38,6 +38,7 @@ window.LOCALE_BUILTIN["zh-CN"] = {
   transcribe: {
     drop_title: "拖入音频，或点击选择",
     drop_sub: "拖入或选择任意音视频文件，选完自动检测格式",
+    drop_overlay: "将文件放到这里释放",
     model: "模型",
     models_folder: "模型文件夹",
     models_folder_tip: "打开模型文件夹，放入 ggml 格式的模型后自动出现在上方列表",
