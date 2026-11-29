@@ -36,6 +36,7 @@ FFmpeg, whisper-cli and the MDX model are bundled — there is nothing else to i
 - Drop in or pick any audio/video file and transcribe it: no extension whitelist any more — ffprobe decides whether the file has an audio track (so `.MOV` or `.MKV` are fine), and a missing track is reported clearly
 - **Separate vocals first**: run MDX-Net over a song, then feed only the vocal stem to whisper. Lyric accuracy improves dramatically (raw mixes often come back as nothing but punctuation; the separated stem yields full lyrics)
 - Export results as TXT / SRT / LRC
+- **Lyrics alignment**: import an official LRC or plain-text lyric file. Its wording is kept and whisper's word-level timestamps are matched onto it, so misheard words and drifting timestamps are fixed without rewriting the lyrics. Output goes to `<audio>.aligned.lrc`
 - A dedicated "Advanced" panel: initial prompt, beam size, temperature fallback, and more — changes are saved automatically
 - Live progress for both separation and transcription
 

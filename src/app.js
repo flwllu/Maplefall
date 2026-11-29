@@ -173,6 +173,7 @@ const el = {
   separate: $("separate"),
   vad: $("vad"),
   run: $("run"),
+  alignLyrics: $("alignLyrics"),
   bar: $("bar"),
   pct: $("pct"),
   text: $("text"),
@@ -562,6 +563,7 @@ async function pickAudio(path) {
   audioPath = path;
   el.file.textContent = path;
   el.run.disabled = false;
+  el.alignLyrics.disabled = false;
   setStatus(tr("app.ready"));
 }
 
@@ -680,6 +682,7 @@ function resetMainPage() {
   running = false;
   el.file.textContent = tr("common.no_file");
   el.run.disabled = true;
+  el.alignLyrics.disabled = true;
   el.run.textContent = tr("transcribe.run");
   el.text.textContent = tr("transcribe.waiting");
   el.bar.style.width = "0%";
@@ -694,6 +697,30 @@ el.copy.addEventListener("click", async () => {
 el.saveTxt.addEventListener("click", () => result.text && saveAs("txt", result.text));
 el.saveSrt.addEventListener("click", () => result.srt && saveAs("srt", result.srt));
 el.saveLrc.addEventListener("click", () => result.srt && saveAs("lrc", srtToLrc(result.srt)));
+
+// 已有官方歌词时只解时间问题：歌词文本原样保留，时间轴用识别结果对齐。
+el.alignLyrics.addEventListener("click", async () => {
+  if (!audioPath) return;
+  const picked = await open({
+    multiple: false,
+    filters: [{ name: "LRC / TXT", extensions: ["lrc", "txt"] }],
+  });
+  if (!picked) return;
+  const params = {
+    input_path: audioPath,
+    lyrics_path: picked,
+    model: el.model.value,
+    language: el.lang.value,
+    separate: el.separate.checked,
+    coreml: el.coreml ? el.coreml.checked : true,
+  };
+  try {
+    await submitTask("align", params, `${baseName(audioPath)} · ${tr("transcribe.align_lyrics")}`);
+    setStatus(tr("status.submitted"), "ok");
+  } catch (error) {
+    setStatus(tr("status.submit_failed", { error }), "err");
+  }
+});
 
 /* ---------------- 歌曲编辑（数据 / 标签 / 封面 / 文件名 合一） ---------------- */
 

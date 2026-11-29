@@ -30,6 +30,8 @@
   "transcribe": {
     "drop_title": "Suelta audio aquí o haz clic para elegir",
     "drop_sub": "Arrastra o elige cualquier archivo de audio o vídeo: el formato se detecta solo",
+    "align_lyrics": "Importar letra y alinear",
+    "align_tip": "Elige un LRC o TXT oficial: se conserva su texto y se sincroniza con el audio",
     "model": "Modelo",
     "models_folder": "Carpeta de modelos",
     "models_folder_tip": "Abre la carpeta de modelos; los modelos ggml que agregues aparecen en la lista superior",
@@ -263,6 +265,7 @@
     "open_tip": "Doble clic para ver el detalle",
     "load_failed": "Error al cargar: {error}",
     "preview_batch": "Se renombraron {n} archivos",
+    "preview_align": "{n} líneas alineadas",
     "clear_title": "Limpiar tareas",
     "clear_artifacts": "Limpiar también los artefactos",
     "clear_confirm": "Limpiar",
@@ -312,6 +315,7 @@
     "kind_cover": "Portada",
     "kind_rename": "Renombrar",
     "kind_batch_rename": "Renombrar en lote",
+    "kind_align": "Alineación de letra",
     "result_file": "Hecho: {name}\n{path}",
     "result_batch": "Se renombraron {n} archivos\n{dir}",
     "load_failed": "Error al cargar: {error}"

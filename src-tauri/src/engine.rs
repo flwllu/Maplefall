@@ -364,3 +364,111 @@ pub fn run(
         srt: srt_parts.join("\n\n"),
     })
 }
+
+/* ---------------- 词级时间戳（歌词对齐用） ---------------- */
+
+#[derive(Clone, Debug)]
+pub struct WordTime {
+    pub text: String,
+    pub start_ms: u64,
+    pub end_ms: u64,
+}
+
+/// 用 `-ml 1` 让 whisper-cli 逐 token 输出，读 JSON 再拼回单词。
+/// 只做对齐用，不生成 txt/srt。
+pub fn word_timestamps(
+    audio: &Path,
+    out_dir: &Path,
+    stamp: u128,
+    opts: &Options,
+    on_progress: &mut dyn FnMut(u32),
+    on_line: &mut dyn FnMut(&str),
+    cancelled: &dyn Fn() -> bool,
+) -> Result<Vec<WordTime>, String> {
+    let prefix = out_dir.join(format!("align-{stamp}"));
+    let mut cmd = build_command(opts, audio, &prefix);
+    cmd.arg("-ml").arg("1").arg("-oj");
+    cmd.stdout(Stdio::null()).stderr(Stdio::piped());
+
+    let mut child = cmd.spawn().map_err(|e| format!("启动失败: {e}"))?;
+    if let Some(stderr) = child.stderr.take() {
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if (cancelled)() {
+                let _ = child.kill();
+                break;
+            }
+            if let Some(percent) = percent_of(&line) {
+                (on_progress)(percent);
+            } else {
+                (on_line)(&line);
+            }
+        }
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    if (cancelled)() {
+        return Err("已停止".into());
+    }
+    if !status.success() {
+        return Err(format!("whisper-cli 退出码 {:?}", status.code()));
+    }
+
+    let json_path = prefix.with_extension("json");
+    let raw = fs::read_to_string(&json_path).map_err(|e| format!("读取词级时间戳失败: {e}"))?;
+    for ext in ["txt", "srt", "json"] {
+        let _ = fs::remove_file(prefix.with_extension(ext));
+    }
+    let value: serde_json::Value =
+        serde_json::from_str(&raw).map_err(|e| format!("词级时间戳不是合法 JSON: {e}"))?;
+    let segments = value
+        .get("transcription")
+        .and_then(|v| v.as_array())
+        .ok_or("词级时间戳缺少 transcription 字段")?;
+
+    // token 带前导空格表示新词，否则是同一个词的子片段（例如 float + ing）。
+    let mut words: Vec<WordTime> = Vec::new();
+    let mut current: Option<WordTime> = None;
+    for segment in segments {
+        let text = segment.get("text").and_then(|v| v.as_str()).unwrap_or("");
+        let from = segment
+            .pointer("/offsets/from")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0);
+        let to = segment
+            .pointer("/offsets/to")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(from);
+        if text.trim().is_empty() {
+            if let Some(word) = current.as_mut() {
+                word.end_ms = word.end_ms.max(to);
+            }
+            continue;
+        }
+        if text.starts_with(' ') {
+            if let Some(word) = current.take() {
+                if !word.text.trim().is_empty() {
+                    words.push(word);
+                }
+            }
+            current = Some(WordTime {
+                text: text.trim_start().to_string(),
+                start_ms: from,
+                end_ms: to,
+            });
+        } else if let Some(word) = current.as_mut() {
+            word.text.push_str(text);
+            word.end_ms = to;
+        } else {
+            current = Some(WordTime {
+                text: text.trim_start().to_string(),
+                start_ms: from,
+                end_ms: to,
+            });
+        }
+    }
+    if let Some(word) = current.take() {
+        if !word.text.trim().is_empty() {
+            words.push(word);
+        }
+    }
+    Ok(words)
+}

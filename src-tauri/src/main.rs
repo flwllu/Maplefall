@@ -11,6 +11,7 @@ use serde::Deserialize;
 use tauri::{Emitter, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
+mod align;
 mod convert;
 mod engine;
 mod job;

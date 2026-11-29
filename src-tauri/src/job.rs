@@ -335,8 +335,8 @@ pub fn run(kind: &str, params: &Value) -> Result<Value, String> {
             let opts = TranscribeOpts::from_value(params)?;
             transcribe(&input, &opts)
         }
-        "convert" => {
-            let conversion: crate::convert::ConvertArgs = serde_json::from_value(params.clone())
+        "align" => crate::align::run(params),
+        "convert" => {            let conversion: crate::convert::ConvertArgs = serde_json::from_value(params.clone())
                 .map_err(|e| format!("参数不合法: {e}"))?;
             let output = conversion.output.clone();
             crate::convert::convert_with(

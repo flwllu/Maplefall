@@ -13,6 +13,9 @@ use serde_json::{json, Value};
 
 // MCP 只用到这些模块的核心逻辑，Tauri 命令入口在这里用不上。
 #[allow(dead_code)]
+#[path = "../align.rs"]
+mod align;
+#[allow(dead_code)]
 #[path = "../convert.rs"]
 mod convert;
 #[path = "../engine.rs"]

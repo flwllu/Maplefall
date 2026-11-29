@@ -30,6 +30,8 @@
   "transcribe": {
     "drop_title": "音声をドロップ、またはクリックして選択",
     "drop_sub": "音声・動画ファイルをドロップまたは選択（形式は自動判定）",
+    "align_lyrics": "歌詞を読み込んで同期",
+    "align_tip": "公式の LRC / TXT を選ぶと、歌詞はそのままに音声へ同期します",
     "model": "モデル",
     "models_folder": "モデルフォルダ",
     "models_folder_tip": "モデルフォルダを開きます。ggml 形式のモデルを入れると上の一覧に表示されます",
@@ -263,6 +265,7 @@
     "open_tip": "ダブルクリックで詳細",
     "load_failed": "読み込みに失敗：{error}",
     "preview_batch": "{n} 個のファイルを改名しました",
+    "preview_align": "{n} 行を同期しました",
     "clear_title": "タスクを整理",
     "clear_artifacts": "生成物も同時に削除",
     "clear_confirm": "削除",
@@ -312,6 +315,7 @@
     "kind_cover": "カバー",
     "kind_rename": "名前変更",
     "kind_batch_rename": "一括名前変更",
+    "kind_align": "歌詞同期",
     "result_file": "完了：{name}\n{path}",
     "result_batch": "{n} 個のファイルを改名しました\n{dir}",
     "load_failed": "読み込みに失敗：{error}"
