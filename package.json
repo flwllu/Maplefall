@@ -1,7 +1,7 @@
 {
   "name": "whisper-studio",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Local audio/video utility: format conversion, speech transcription, song renaming and tag editing, vocal separation. A processing and tidy-up tool, not a video editor. Fully offline.",
   "type": "module",
   "scripts": {

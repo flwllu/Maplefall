@@ -12,8 +12,8 @@
 
 到 [Releases](https://github.com/flwllu/Maplefall/releases/latest) 下载最新版本。
 
-- `Maplefall_0.2.0_aarch64.dmg` —— 适用于 Apple Silicon（M 系列）。此版本无法在 Intel Mac 上运行。
-- 可用 `shasum -a 256 Maplefall_0.2.0_aarch64.dmg` 核对，正确值：`186da995c35ac0bfefb1c6199b53cebcd0a6425048118718816ea402a1098f1c`。
+- `Maplefall_0.2.1_aarch64.dmg` —— 适用于 Apple Silicon（M 系列）。此版本无法在 Intel Mac 上运行。
+- 可用 `shasum -a 256 Maplefall_0.2.1_aarch64.dmg` 核对，正确值：`186da995c35ac0bfefb1c6199b53cebcd0a6425048118718816ea402a1098f1c`。
 
 发布包为 **ad-hoc 签名、未经 Apple 公证**，首次打开会被系统拦截，任选一种方式放行：
 
